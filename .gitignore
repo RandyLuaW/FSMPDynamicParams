@@ -1,0 +1,40 @@
+# Build outputs
+build/
+build-*/
+out/
+dev/
+release/
+dist/SKSE/Plugins/*.dll
+FSMP*.zip
+*.dll
+*.exe
+*.pdb
+*.lib
+*.exp
+*.ilk
+*.obj
+*.zip
+*.7z
+*.sha256
+
+# Third-party header (LGPL-2.1, obtain separately from QTR-Modding/SKSE-Menu-Framework-3)
+include/SKSEMenuFramework.h
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.cache/
+compile_commands.json
+CMakeUserPresets.json
+.DS_Store
+Thumbs.db
+__pycache__/
+
+# Local state / diagnostics
+*.log
+*.bak
+.env
+.env.*

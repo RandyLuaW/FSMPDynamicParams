@@ -1,0 +1,48 @@
+THIRD-PARTY NOTICES — FSMPDynamicParams
+
+This project is licensed under the GNU General Public License v3.0
+(GPL-3.0-only; see LICENSE). It builds against the following GPL-3.0-compatible
+third-party components, whose own licenses remain in full effect.
+
+1. CommonLibSSE-NG
+   https://github.com/CharmedBaryon/CommonLibSSE-NG
+   MIT License — Copyright (c) 2018 Ryan-rsm-McKenzie and contributors.
+   Statically linked into the shipped DLL. Full license text is bundled in
+   release archives under licenses/FSMPDynamicParams/CommonLibSSE-NG.txt.
+
+2. spdlog
+   https://github.com/gabime/spdlog
+   MIT License — Copyright (c) 2016 Gabi Melman.
+   Used for structured logging. Full license text is bundled in release archives
+   under licenses/FSMPDynamicParams/spdlog.txt.
+
+3. {fmt}
+   https://github.com/fmtlib/fmt
+   MIT License — Copyright (c) 2012 - present, Victor Zverovich.
+   Bundled via spdlog. Full license text is bundled in release archives under
+   licenses/FSMPDynamicParams/fmt.txt.
+
+4. SKSE Menu Framework 3 (optional runtime integration)
+   https://github.com/QTR-Modding/SKSE-Menu-Framework-3
+   GNU Lesser General Public License v2.1 — Copyright A. Thiago Kaqiue
+   (QTR-Modding).
+   Compiled against SKSEMenuFramework.h (not vendored in the public source
+   repository; obtain separately to build with FDP_WITH_MENU=1). The framework
+   DLL is not redistributed; if absent at runtime, FSMPDynamicParams runs
+   headless. Full LGPL-2.1 text is bundled under
+   licenses/FSMPDynamicParams/SKSEMenuFramework-LGPL-2.1.txt.
+
+5. SKSE64 (Skyrim Script Extender) public plugin API
+   https://skse.silverlock.org/
+   Built against SKSE public interfaces via CommonLibSSE-NG. SKSE itself is not
+   redistributed here and must be installed separately by the user.
+
+6. Address Library for SKSE Plugins
+   Address lookups are performed at runtime via CommonLibSSE-NG. No Bethesda
+   code, assets, or Address Library database files are redistributed here.
+
+7. Faster HDT-SMP (FSMP) & Bullet Physics runtime integration
+   https://github.com/DaymareOn/hdtSMP64
+   Interacts at runtime via the public SKSE Messaging PluginInterface
+   (hdt::PreStepEvent) and verified SHA-256-pinned offset profiles for FSMP 4.1.1
+   (Bullet 3.24.0). No FSMP or Bullet binaries or source files are redistributed.

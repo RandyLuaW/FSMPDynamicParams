@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fomod>
+  <Name>FSMPDynamicParams</Name>
+  <Author>RandyLua</Author>
+  <Version>1.1.0</Version>
+  <Description>Runtime bone and constraint parameter modifier for Faster HDT-SMP (FSMP) 4.1.1 and compatible forks (e.g. FSMP Discontinuity Guard). Updates parameters in place inside hdt::PreStepEvent without calling ReloadPhysicsFile or resetting skeletons, avoiding reload jitter and transient T-poses. Supports exact SHA-256 offset profiles plus an optional read-only RTTI closed-loop self-check fallback for compatible custom/non-standard hdtsmp64.dll builds. Includes a multi-actor C ABI v1.0, generic multi-anchor XML interpolator, and optional 3-page SKSE Menu Framework 3 debug panel.</Description>
+</fomod>

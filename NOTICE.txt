@@ -1,0 +1,22 @@
+FSMPDynamicParams
+Copyright (C) 2026 RandyLua (GitHub: @RandyLuaW)
+
+FSMPDynamicParams is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License, version 3 (GPL-3.0-only),
+as published by the Free Software Foundation. See LICENSE for the full text.
+
+This product includes software developed by third parties; see
+THIRD-PARTY-NOTICES.txt and the accompanying files in licenses/ for full terms.
+
+FSMPDynamicParams is compiled against MIT-licensed C++ libraries
+(CommonLibSSE-NG, spdlog, {fmt}) and uses the LGPL-2.1 SKSE Menu Framework 3
+SDK header solely for optional runtime menu registration (SKSEMenuFramework.dll
+is not bundled). All bundled third-party licenses are compatible with GPL-3.0.
+
+This software is a standalone companion plugin for The Elder Scrolls V: Skyrim
+Special Edition / Anniversary Edition and requires SKSE64, Address Library for
+SKSE Plugins, and Faster HDT-SMP (FSMP). It does not modify or replace
+hdtsmp64.dll.
+
+It is not affiliated with, endorsed by, or sponsored by Bethesda Softworks,
+ZeniMax Media, the SKSE team, the Faster HDT-SMP team, or any mod hosting site.

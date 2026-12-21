@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+  <moduleName>FSMPDynamicParams 1.1.0</moduleName>
+  <requiredInstallFiles>
+    <folder source="core/SKSE/Plugins/FSMPDynamicParams/offsets" destination="SKSE\Plugins\FSMPDynamicParams\offsets" priority="0" />
+    <file source="readme/FSMPDynamicParams-README.txt" destination="FSMPDynamicParams-README.txt" priority="0" />
+    <folder source="licenses" destination="licenses" priority="0" />
+  </requiredInstallFiles>
+  <installSteps order="Explicit">
+    <installStep name="Game runtime">
+      <optionalFileGroups order="Explicit">
+        <group name="Which build does your game need?" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Skyrim SE 1.5.97 and AE 1.6.x (Recommended)">
+              <description>Use this unless you are on AE 1.7.x. Built against the unpatched CommonLibSSE-NG multi-runtime baseline (Address Library format 1 &amp; 2). Verified in-game on Skyrim SE 1.5.97 with FSMP 4.1.1 (avx512); AE 1.6.x support is experimental and NOT verified in-game yet. Requires SKSE64, Address Library, and FSMP 4.1.1.</description>
+              <conditionFlags>
+                <flag name="runtimeDual">On</flag>
+              </conditionFlags>
+              <typeDescriptor>
+                <type name="Recommended" />
+              </typeDescriptor>
+            </plugin>
+            <plugin name="Skyrim AE 1.7.x (Experimental)">
+              <description>For Skyrim AE 1.7.99 / 1.7.104+ runtimes (Address Library format 5). Built against the patched CommonLibSSE-NG supporting runtime version 7. Experimental — NOT verified in-game yet. If reporting issues, please include log lines mentioning &quot;address library&quot; or &quot;format&quot;.</description>
+              <conditionFlags>
+                <flag name="runtime17">On</flag>
+              </conditionFlags>
+              <typeDescriptor>
+                <type name="Optional" />
+              </typeDescriptor>
+            </plugin>
+            <plugin name="Skyrim SE 1.5.97 Only (Fallback)">
+              <description>Standalone SE 1.5.97-only build (Address Library format 1, pre-1.6.629). Provided purely as a fallback if you encounter any issue with the recommended SE 1.5.97 + AE 1.6.x build.</description>
+              <conditionFlags>
+                <flag name="runtimeSeOnly">On</flag>
+              </conditionFlags>
+              <typeDescriptor>
+                <type name="Optional" />
+              </typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
+  </installSteps>
+  <conditionalFileInstalls>
+    <patterns>
+      <pattern>
+        <dependencies>
+          <flagDependency flag="runtimeDual" value="On" />
+        </dependencies>
+        <files>
+          <file source="dll_se16/SKSE/Plugins/FSMPDynamicParams.dll" destination="SKSE\Plugins\FSMPDynamicParams.dll" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies>
+          <flagDependency flag="runtime17" value="On" />
+        </dependencies>
+        <files>
+          <file source="dll_ae17/SKSE/Plugins/FSMPDynamicParams.dll" destination="SKSE\Plugins\FSMPDynamicParams.dll" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies>
+          <flagDependency flag="runtimeSeOnly" value="On" />
+        </dependencies>
+        <files>
+          <file source="dll_se_only/SKSE/Plugins/FSMPDynamicParams.dll" destination="SKSE\Plugins\FSMPDynamicParams.dll" priority="0" />
+        </files>
+      </pattern>
+    </patterns>
+  </conditionalFileInstalls>
+</config>
