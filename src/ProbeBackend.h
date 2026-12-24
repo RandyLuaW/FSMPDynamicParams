@@ -220,6 +220,7 @@ namespace FDP
 		PingPongConfig GetPingPongConfig() const;
 
 		void          RequestCapture(bool a_dumpToLog = false);
+		std::uint64_t GetLastCaptureSeq() const noexcept { return _captureSeq.load(std::memory_order_acquire); }
 		BackendStatus GetStatus() const;
 		ProbeSnapshot GetLatestSnapshot() const;
 

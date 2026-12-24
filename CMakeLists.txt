@@ -14,6 +14,7 @@ add_library(${PROJECT_NAME} SHARED
     src/OffsetProfile.cpp
     src/XmlAnchor.cpp
     src/ProbeBackend.cpp
+    src/Papyrus.cpp
     src/Menu.cpp
 )
 

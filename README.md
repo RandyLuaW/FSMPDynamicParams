@@ -1,6 +1,6 @@
 # FSMPDynamicParams
 
-Runtime bone & constraint parameter modifier for **Faster HDT-SMP (FSMP)** in *The Elder Scrolls V: Skyrim Special Edition / Anniversary Edition*.
+Runtime bone & constraint parameter modifier for **Faster HDT-SMP (FSMP)** in *The Elder Scrolls V: Skyrim Special Edition / Anniversary Edition / VR*.
 
 Updates FSMP/Bullet parameters in place inside `hdt::PreStepEvent` **without calling `ReloadPhysicsFile` or rebuilding the physics system** — avoiding the jitter and full-body transient T-pose inherent to XML reloads and `smp reset`.
 
@@ -14,13 +14,14 @@ Updates FSMP/Bullet parameters in place inside `hdt::PreStepEvent` **without cal
 - **Multi-Actor & Safe Lifecycle**: Tracks overrides, XML anchor weights, and saved original values per actor `FormID`. Never caches raw Bullet pointers across frames; matches constraints by unordered `(boneA, boneB)` pair to handle FSMP's internal body reordering; never flips `useLinearReferenceFrameA` at runtime.
 - **Generic XML Anchor Interpolator**: Loads 2+ SMP XML anchor files, extracts only differing bone/constraint fields (log-lerp for stiffness, linear-lerp for others), and flags `useLinearReferenceFrameA` mismatches as warnings.
 - **Public C ABI v1.0 (`include/IFsmpDynamicParams.h`)**: Pure POD structs with explicit `structSize` (C11 / C++23 compatible, safe across `/MT` DLL boundaries). Discoverable via exported `FDP_GetApiV1`, `FDP_MSG_API_V1` broadcast at `kPostPostLoad`, or `FDP_MSG_QUERY_API_V1` query.
+- **Native Papyrus API (`scripts/source/FSMPDynamicParams.psc`)**: 31 `Global Native` functions registered automatically across SE, AE, and VR (no extra Papyrus extender required; hardened for **OpenPapyrus / OpenPapyrus VR** same-frame update-window scheduling), mirroring status, bone/constraint overrides, XML anchor presets (2–64 anchors), restore, and snapshot sequence/bone reads.
 - **Optional In-Game Panel**: Three-page SKSE Menu Framework 3 UI (`Probe & Inspector`, `Live Tweaker`, `Anchor Presets`). Runs headless when SMF is not installed.
 
 ## Requirements
 
-- Skyrim SE `1.5.97` (verified in-game), AE `1.6.x` (experimental, unverified), or AE `1.7.x` (experimental, unverified)
-- [SKSE64](https://skse.silverlock.org/) matching your game version
-- [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
+- Skyrim SE `1.5.97` (core backend verified in-game on `v1.0.0`/`v1.1.0`; `v1.2.0` Papyrus bindings unverified), AE `1.6.x` (experimental, unverified), AE `1.7.x` (experimental, unverified), or **Skyrim VR `1.4.15.0`** (experimental, unverified)
+- [SKSE64](https://skse.silverlock.org/) matching your game version (or **SKSEVR** `0.2.0.12`+ for Skyrim VR)
+- [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) (or **VR Address Library for SKSEVR** providing `version-1-4-15-0.csv` for Skyrim VR)
 - [Faster HDT-SMP (FSMP)](https://www.nexusmods.com/skyrimspecialedition/mods/57339) **3.0.6 or newer** (`4.1.1` recommended; versions prior to `3.0.6` are **not** supported — see compatibility table below)
 - Optional: [SKSE Menu Framework 3](https://www.nexusmods.com/skyrimspecialedition/mods/120352) for the in-game debug panel
 
@@ -65,7 +66,8 @@ Check `FdpStatusV1.ready` before applying `SetBoneOverride`, `SetConstraintOverr
   cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=cl.exe -DCMAKE_PREFIX_PATH="<CommonLibSSE-NG-install>;<spdlog-install>"
   cmake --build build -j
   ```
-- FOMOD installer manifests live under `fomod/`; bundled offset profiles live under `dist/SKSE/Plugins/FSMPDynamicParams/offsets/`.
+- For the dedicated **Skyrim VR 1.4.15** build, point `CMAKE_PREFIX_PATH` at a `CommonLibSSE-NG` install configured with `-DENABLE_SKYRIM_SE=OFF -DENABLE_SKYRIM_AE=OFF -DENABLE_SKYRIM_VR=ON` (including the `NiAVObject::GetUserData` / `SetUserData` VR offset `0x110` fix).
+- FOMOD installer manifests live under `fomod/`; bundled offset profiles live under `dist/SKSE/Plugins/FSMPDynamicParams/offsets/`; native Papyrus API source lives under `scripts/source/FSMPDynamicParams.psc`.
 
 ## Updating Offset Profiles for New FSMP Releases
 

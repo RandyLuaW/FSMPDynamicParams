@@ -1,10 +1,11 @@
-# FSMPDynamicParams Developer SDK (v1.1.0 / C ABI v1.0)
+# FSMPDynamicParams Developer SDK (v1.2.0 / C ABI v1.0 + Papyrus API)
 
-This SDK lets SKSE plugins read and modify **Faster HDT-SMP (FSMP)** bone and constraint parameters at runtime **without calling `ReloadPhysicsFile` or rebuilding physics systems**.
+This SDK lets SKSE plugins and Papyrus scripts read and modify **Faster HDT-SMP (FSMP)** bone and constraint parameters at runtime **without calling `ReloadPhysicsFile` or rebuilding physics systems** across SE, AE, and Skyrim VR.
 
 ## Contents
 
 - `include/IFsmpDynamicParams.h` — Self-contained C99/C11/C++11–23 pure C ABI header (`FdpApiV1`, `FDP_API_VERSION_1`).
+- `scripts/source/FSMPDynamicParams.psc` — Native Papyrus API declaration (31 `Global Native` functions, registered across SE/AE/VR and hardened for OpenPapyrus / OpenPapyrus VR; compiled `.pex` ships inside the main FOMOD archive).
 - `examples/minimal_client.cpp` — Minimal C++ integration example (discovery, status check, XML anchor preset, per-actor weight update, cleanup).
 - `offsets/` — Verified FSMP 4.1.1 JSON offset profiles (4 official + 3 FSMP Discontinuity Guard) for reference.
 - `licenses/` — License, notice, and third-party license texts.

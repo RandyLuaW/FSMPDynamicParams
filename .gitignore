@@ -5,6 +5,8 @@ out/
 dev/
 release/
 dist/SKSE/Plugins/*.dll
+dist/Scripts/
+dist/Source/
 FSMP*.zip
 *.dll
 *.exe

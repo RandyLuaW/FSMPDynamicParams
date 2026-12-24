@@ -1,5 +1,22 @@
 # Changelog — FSMPDynamicParams
 
+## 1.2.0 — 2026-12-24
+
+Adds dedicated Skyrim VR (`1.4.15.0`) runtime support and a cross-runtime native Papyrus API (`FSMPDynamicParams.pex` / `.psc`) while keeping C ABI v1.0 fully binary-compatible.
+
+### Added
+- **Skyrim VR `1.4.15.0` Build (`dll-vr`, Experimental)**: Dedicated VR-only DLL compiled against `CommonLibSSE-NG` with `ENABLE_SKYRIM_VR=ON` (and `SE`/`AE` off) plus the `NiAVObject::GetUserData()` / `SetUserData()` VR offset fix (`0x100` → `0x110`, matching `CommonLibSSE-NG` PR #101 / `alandtse/CommonLibVR`). Requires SKSEVR (`0.2.0.12`+) and VR Address Library (`version-1-4-15-0.csv`). Logs to `Documents\My Games\Skyrim VR\SKSE\FSMPDynamicParams.log`.
+- **Native Papyrus API (SE / AE / VR)**: Added `src/Papyrus.h` / `src/Papyrus.cpp` registering 31 thread-safe (`callableFromTasklets=true`) `Global Native` functions on `FSMPDynamicParams` (`scripts/source/FSMPDynamicParams.psc`, compiled `scripts/FSMPDynamicParams.pex`). Covers status/version queries (`GetRuntimeFlavour`, `IsReady`, `GetBackendState`, `GetProfileLabel`), bone overrides (`SetBoneGravity`, `SetBoneDamping`, `SetBoneOverride`, `ClearBoneOverride`), constraint overrides (linear/angular stiffness, damping, limits, equilibrium, clear), multi-anchor XML presets (`CreatePresetFromXmlFiles`, `CreatePresetUniform`, `DestroyPreset`, `SetActorPresetWeight`, `ClearActorPreset`), restore (`ClearActorAll`, `RestoreAllOriginals`), and snapshots (`RequestSnapshotCapture`, `GetLastSnapshotSeq`, `ReadBoneSnapshot`).
+- **OpenPapyrus / OpenPapyrus VR Compatibility Hardening**:
+  - Unified `_writeState` and pending restore flags under a single `_writeMutex` lock in `ProbeBackend::ProcessEvent` and detached restore-original maps before iterating in `ApplyWritesOnWorker`, so back-to-back restore + new override calls inside the same OpenPapyrus `Update` window restore untouched fields/bones, apply the new override without a 1-frame snap-back, and preserve fresh original backups.
+  - Capped `CreatePresetFromXmlFiles` to 64 anchor XML paths in Papyrus (guarding against OpenPapyrus's 65,536-element dynamic array limit).
+  - Published snapshot `_captureSeq` with release semantics after `_latestSnap` is committed and exposed `GetLastSnapshotSeq()` so scripts can poll safely across back-to-back calls.
+  - Added VR / non-VR runtime mismatch guard (`SKSE::stl::report_and_fail`) in `SKSEPluginLoad` and diagnostic detection of `OpenPapyrusVR.dll` / `OpenPapyrus.dll` at `kPostLoad`.
+- **Build & Packaging**: Extended the multi-runtime build/packaging pipeline and `fomod/ModuleConfig.xml` to build, scrub, audit, and package 4 runtimes (`dll-se-only`, `dll-dual`, `dll-vr`, `dll-17exp`) with format-5 and VR Address Library marker isolation checks, plus bundled `.pex` / `.psc` (and `.psc` in the Developer SDK).
+
+### Changed
+- Bumped plugin metadata (`SKSEPluginInfo`) and runtime banner from `1.1.0` to `1.2.0`.
+
 ## 1.1.0 — 2026-12-21
 
 Adds verified compatibility for non-standard / forked FSMP 4.1.1 `hdtsmp64.dll` builds while preserving strict "never write blindly" safety and full C ABI v1.0 binary compatibility.

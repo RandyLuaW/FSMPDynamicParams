@@ -31,7 +31,7 @@ using namespace std::literals;
 namespace FDP
 {
 	inline constexpr const char* kPluginName = "FSMPDynamicParams";
-	inline constexpr const char* kVersionStr = "1.1.0";
+	inline constexpr const char* kVersionStr = "1.2.0";
 	inline constexpr const char* kFsmpPluginName = "hdtsmp64";
 	inline constexpr const char* kOffsetsDir = "Data/SKSE/Plugins/FSMPDynamicParams/offsets";
 	inline constexpr const char* kConfigIniPath = "Data/SKSE/Plugins/FSMPDynamicParams.ini";

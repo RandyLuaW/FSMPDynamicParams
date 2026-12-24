@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
-  <moduleName>FSMPDynamicParams 1.1.0</moduleName>
+  <moduleName>FSMPDynamicParams 1.2.0</moduleName>
   <requiredInstallFiles>
     <folder source="core/SKSE/Plugins/FSMPDynamicParams/offsets" destination="SKSE\Plugins\FSMPDynamicParams\offsets" priority="0" />
+    <folder source="core/Scripts" destination="Scripts" priority="0" />
+    <folder source="core/Source/Scripts" destination="Source\Scripts" priority="0" />
     <file source="readme/FSMPDynamicParams-README.txt" destination="FSMPDynamicParams-README.txt" priority="0" />
     <folder source="licenses" destination="licenses" priority="0" />
   </requiredInstallFiles>
@@ -12,12 +14,21 @@
         <group name="Which build does your game need?" type="SelectExactlyOne">
           <plugins order="Explicit">
             <plugin name="Skyrim SE 1.5.97 and AE 1.6.x (Recommended)">
-              <description>Use this unless you are on AE 1.7.x. Built against the unpatched CommonLibSSE-NG multi-runtime baseline (Address Library format 1 &amp; 2). Verified in-game on Skyrim SE 1.5.97 with FSMP 4.1.1 (avx512); AE 1.6.x support is experimental and NOT verified in-game yet. Requires SKSE64, Address Library, and FSMP 4.1.1.</description>
+              <description>Use this unless you are on AE 1.7.x or Skyrim VR. Built against the unpatched CommonLibSSE-NG multi-runtime baseline (Address Library format 1 &amp; 2). Includes native Papyrus API (FSMPDynamicParams.pex/.psc). Verified in-game on Skyrim SE 1.5.97 with FSMP 4.1.1 (avx512); AE 1.6.x support is experimental and NOT verified in-game yet. Requires SKSE64, Address Library, and FSMP 3.0.6+ (4.1.1 recommended).</description>
               <conditionFlags>
                 <flag name="runtimeDual">On</flag>
               </conditionFlags>
               <typeDescriptor>
                 <type name="Recommended" />
+              </typeDescriptor>
+            </plugin>
+            <plugin name="Skyrim VR 1.4.15 (Experimental)">
+              <description>For Skyrim VR 1.4.15.0 (SKSEVR + VR Address Library version-1-4-15-0.csv). Dedicated VR-only build with the CommonLibSSE-NG NiAVObject::userData VR offset fix (0x110) and native Papyrus API (FSMPDynamicParams.pex/.psc). Experimental — NOT verified in-game yet. Requires SKSEVR, VR Address Library for SKSEVR, and FSMP 3.0.6+ VR (4.1.1 recommended). If reporting issues, please include Documents\My Games\Skyrim VR\SKSE\FSMPDynamicParams.log.</description>
+              <conditionFlags>
+                <flag name="runtimeVr">On</flag>
+              </conditionFlags>
+              <typeDescriptor>
+                <type name="Optional" />
               </typeDescriptor>
             </plugin>
             <plugin name="Skyrim AE 1.7.x (Experimental)">
@@ -51,6 +62,14 @@
         </dependencies>
         <files>
           <file source="dll_se16/SKSE/Plugins/FSMPDynamicParams.dll" destination="SKSE\Plugins\FSMPDynamicParams.dll" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies>
+          <flagDependency flag="runtimeVr" value="On" />
+        </dependencies>
+        <files>
+          <file source="dll_vr/SKSE/Plugins/FSMPDynamicParams.dll" destination="SKSE\Plugins\FSMPDynamicParams.dll" priority="0" />
         </files>
       </pattern>
       <pattern>

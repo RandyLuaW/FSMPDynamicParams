@@ -2,7 +2,11 @@
 
 #include "IFsmpDynamicParams.h"
 #include "Menu.h"
+#include "Papyrus.h"
 #include "ProbeBackend.h"
+
+#include <Windows.h>
+#include <format>
 
 namespace
 {
@@ -31,6 +35,22 @@ namespace
 		}
 	}
 
+	void LogOpenPapyrusStatus()
+	{
+		using GetPluginVerFn = const char* (__stdcall*)();
+		for (const char* dllName : { "OpenPapyrusVR.dll", "OpenPapyrus.dll" }) {
+			if (auto* mod = GetModuleHandleA(dllName)) {
+				const char* ver = nullptr;
+				if (auto* fn = reinterpret_cast<GetPluginVerFn>(GetProcAddress(mod, "GetPluginVersion"))) {
+					ver = fn();
+				}
+				logger::info("[Papyrus] Detected {} (version={}); native bindings follow OpenPapyrus update-window scheduling",
+					dllName, (ver && *ver) ? ver : "unknown");
+				return;
+			}
+		}
+	}
+
 	void OnSkseMessage(SKSE::MessagingInterface::Message* a_msg)
 	{
 		if (!a_msg) {
@@ -38,6 +58,7 @@ namespace
 		}
 		switch (a_msg->type) {
 		case SKSE::MessagingInterface::kPostLoad:
+			LogOpenPapyrusStatus();
 			FDP::ProbeBackend::GetSingleton().OnPostLoad();
 			if (auto* msg = SKSE::GetMessagingInterface()) {
 				const bool ok = msg->RegisterListener(nullptr, OnClientQueryMessage);
@@ -67,37 +88,66 @@ namespace
 	}
 }
 
-#if defined(ENABLE_SKYRIM_AE)
-	constexpr auto kStructCompat = SKSE::StructCompatibility::Independent;
-	constexpr auto kRuntimeCompat = SKSE::VersionIndependence::AddressLibrary;
+#if defined(ENABLE_SKYRIM_VR) && !defined(ENABLE_SKYRIM_SE) && !defined(ENABLE_SKYRIM_AE)
+	constexpr auto        kStructCompat = SKSE::StructCompatibility::Independent;
+	constexpr auto        kRuntimeCompat = SKSE::VersionIndependence::AddressLibrary;
+	constexpr auto        kMinSkseVersion = REL::Version{ 0, 2, 0, 12 };
+	constexpr const char* kBuildFlavour = "VR-only";
+#elif defined(ENABLE_SKYRIM_AE)
+	constexpr auto        kStructCompat = SKSE::StructCompatibility::Independent;
+	constexpr auto        kRuntimeCompat = SKSE::VersionIndependence::AddressLibrary;
+	constexpr auto        kMinSkseVersion = REL::Version{ 0, 2, 0, 20 };
+	constexpr const char* kBuildFlavour = "SE+AE multi-runtime";
 #else
-	constexpr auto kStructCompat = SKSE::StructCompatibility::Dependent;
-	constexpr auto kRuntimeCompat = SKSE::VersionIndependence::AddressLibraryPre1_6_629;
+	constexpr auto        kStructCompat = SKSE::StructCompatibility::Dependent;
+	constexpr auto        kRuntimeCompat = SKSE::VersionIndependence::AddressLibraryPre1_6_629;
+	constexpr auto        kMinSkseVersion = REL::Version{ 0, 2, 0, 20 };
+	constexpr const char* kBuildFlavour = "SE-only";
 #endif
 
 SKSEPluginInfo(
-	.Version = REL::Version{ 1, 1, 0, 0 },
+	.Version = REL::Version{ 1, 2, 0, 0 },
 	.Name = "FSMPDynamicParams"sv,
 	.Author = "RandyLua"sv,
 	.SupportEmail = ""sv,
 	.StructCompatibility = kStructCompat,
 	.RuntimeCompatibility = kRuntimeCompat,
-	.MinimumSKSEVersion = REL::Version{ 0, 2, 0, 20 })
+	.MinimumSKSEVersion = kMinSkseVersion)
 
 SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
 	SKSE::Init(a_skse);
 	SetupLogging();
 
-#if defined(ENABLE_SKYRIM_AE)
-	constexpr const char* kBuildFlavour = "SE+AE multi-runtime";
-#else
-	constexpr const char* kBuildFlavour = "SE-only";
-#endif
+	const auto ver = REL::Module::get().version();
 	logger::info("{} v{} [{}] loading (runtime {})",
-		FDP::kPluginName, FDP::kVersionStr, kBuildFlavour, REL::Module::get().version().string());
+		FDP::kPluginName, FDP::kVersionStr, kBuildFlavour, ver.string());
+
+	const bool runningVR = (ver[1] == 4);
+#if defined(ENABLE_SKYRIM_VR) && !defined(ENABLE_SKYRIM_SE) && !defined(ENABLE_SKYRIM_AE)
+	if (!runningVR) {
+		const auto msg = std::format(
+			"[{}] Detected non-VR Skyrim runtime ({}) for the VR-only build. Please install the SE/AE build from the FOMOD.",
+			FDP::kPluginName, ver.string());
+		logger::error("{}", msg);
+		SKSE::stl::report_and_fail(msg);
+	}
+#else
+	if (runningVR) {
+		const auto msg = std::format(
+			"[{}] Detected Skyrim VR runtime ({}) for a non-VR build. Please install the Skyrim VR build from the FOMOD.",
+			FDP::kPluginName, ver.string());
+		logger::error("{}", msg);
+		SKSE::stl::report_and_fail(msg);
+	}
+#endif
 
 	FDP::ProbeBackend::GetSingleton().OnPluginLoad();
+
+	if (auto* papyrus = SKSE::GetPapyrusInterface()) {
+		const bool ok = papyrus->Register(FDP::Papyrus::RegisterFunctions);
+		logger::info("[Papyrus] Registered '{}' native bindings = {}", FDP::kPluginName, ok);
+	}
 
 	if (auto* messaging = SKSE::GetMessagingInterface()) {
 		messaging->RegisterListener(OnSkseMessage);

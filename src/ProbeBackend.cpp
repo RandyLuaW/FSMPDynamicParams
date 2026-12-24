@@ -484,9 +484,9 @@ namespace FDP
 		{
 			std::scoped_lock lk(_writeMutex);
 			_pendingRestoreActors.clear();
+			_hasPendingRestore.store(false, std::memory_order_release);
+			_restoreAllRequested.store(false, std::memory_order_release);
 		}
-		_hasPendingRestore.store(false, std::memory_order_release);
-		_restoreAllRequested.store(false, std::memory_order_release);
 		_clearOriginalsRequested.store(true, std::memory_order_release);
 	}
 
@@ -731,11 +731,11 @@ namespace FDP
 			_writeState.actors.clear();
 			_writeState.pingPong.enabled = false;
 			_pendingRestoreActors.clear();
+			_hasPendingRestore.store(false, std::memory_order_release);
+			_restoreAllRequested.store(true, std::memory_order_release);
 			_statActiveActors.store(0, std::memory_order_relaxed);
 			_writeGen.fetch_add(1, std::memory_order_release);
 		}
-		_hasPendingRestore.store(false, std::memory_order_release);
-		_restoreAllRequested.store(true, std::memory_order_release);
 	}
 
 	void ProbeBackend::SetPingPongConfig(const PingPongConfig& a_cfg)
@@ -775,7 +775,7 @@ namespace FDP
 
 		// Advance UI ping-pong driver if enabled and valid.
 		const auto& pp = _workerState.pingPong;
-		if (a_globalEnabled && !a_restoreAll && pp.enabled && pp.actorFormId != 0 && pp.presetHandle != 0 &&
+		if (a_globalEnabled && pp.enabled && pp.actorFormId != 0 && pp.presetHandle != 0 &&
 			_workerState.presets.contains(pp.presetHandle)) {
 			if (pp.presetHandle != _ppLastPreset || pp.actorFormId != _ppLastActor) {
 				_ppLastPreset = pp.presetHandle;
@@ -832,6 +832,30 @@ namespace FDP
 			return a_restoreAll || a_restoreActors.contains(a_fid);
 		};
 
+		// Detach originals scheduled for restore before iterating so a same-frame
+		// restore + new override (e.g. OpenPapyrus back-to-back native calls) restores
+		// untouched fields/bones, applies the new override without a 1-frame snap-back,
+		// and preserves fresh original backups for the newly written parameters.
+		std::unordered_map<std::uint32_t, std::unordered_map<std::string, SavedBoneOrig>> restoreOrigBones;
+		std::unordered_map<std::uint32_t, std::unordered_map<std::string, SavedCstOrig>>  restoreOrigCsts;
+		if (a_restoreAll) {
+			restoreOrigBones = std::move(_origBones);
+			restoreOrigCsts = std::move(_origCsts);
+			_origBones.clear();
+			_origCsts.clear();
+		} else {
+			for (auto fid : a_restoreActors) {
+				if (auto bit = _origBones.find(fid); bit != _origBones.end()) {
+					restoreOrigBones.emplace(fid, std::move(bit->second));
+					_origBones.erase(bit);
+				}
+				if (auto cit = _origCsts.find(fid); cit != _origCsts.end()) {
+					restoreOrigCsts.emplace(fid, std::move(cit->second));
+					_origCsts.erase(cit);
+				}
+			}
+		}
+
 		std::unordered_set<std::uintptr_t> seenCsts;
 		std::int32_t                       appliedBones = 0;
 		std::int32_t                       appliedCsts = 0;
@@ -852,7 +876,7 @@ namespace FDP
 
 			const bool             doRestore = shouldRestoreActor(fid);
 			const ActorWriteState* actorCfg = nullptr;
-			if (!doRestore && a_globalEnabled) {
+			if (a_globalEnabled) {
 				if (auto it = _workerState.actors.find(fid); it != _workerState.actors.end()) {
 					actorCfg = &it->second;
 				}
@@ -863,16 +887,18 @@ namespace FDP
 			if (boneName.empty()) continue;
 
 			// 1. Bone writes / restore
+			bool boneTouched = false;
 			if (doRestore) {
-				if (auto ait = _origBones.find(fid); ait != _origBones.end()) {
+				if (auto ait = restoreOrigBones.find(fid); ait != restoreOrigBones.end()) {
 					if (auto bit = ait->second.find(boneName); bit != ait->second.end()) {
 						WriteAt<float>(bonePtr, o.offBoneGravityFactor, bit->second.gravityFactor);
 						WriteAt<float>(col, o.offRbLinearDamping, bit->second.linDamping);
 						WriteAt<float>(col, o.offRbAngularDamping, bit->second.angDamping);
-						++appliedBones;
+						boneTouched = true;
 					}
 				}
-			} else if (actorCfg && (ReadAt<std::uint32_t>(col, o.offColFlags) & 3u) == 0u) {
+			}
+			if (actorCfg && (ReadAt<std::uint32_t>(col, o.offColFlags) & 3u) == 0u) {
 				BoneParamValues merged{};
 				for (const auto& [ph, wt] : actorCfg->presetWeights) {
 					if (auto pit = _workerState.presets.find(ph); pit != _workerState.presets.end()) {
@@ -903,9 +929,10 @@ namespace FDP
 					if (merged.fieldMask & kBoneMaskAngDamp) {
 						WriteAt<float>(col, o.offRbAngularDamping, ClampFinite(merged.angDamping, 0.0f, 0.999f, 0.0f));
 					}
-					++appliedBones;
+					boneTouched = true;
 				}
 			}
+			if (boneTouched) ++appliedBones;
 
 			// 2. Constraint writes / restore
 			const auto cCount = ReadAt<std::int32_t>(col, o.offRbConstraintRefsSize);
@@ -930,7 +957,7 @@ namespace FDP
 
 				const bool             cRestore = shouldRestoreActor(cFid);
 				const ActorWriteState* cActorCfg = nullptr;
-				if (!cRestore && a_globalEnabled) {
+				if (a_globalEnabled) {
 					if (auto it = _workerState.actors.find(cFid); it != _workerState.actors.end()) {
 						cActorCfg = &it->second;
 					}
@@ -938,9 +965,10 @@ namespace FDP
 				if (!cRestore && !cActorCfg) continue;
 
 				const auto cKey = MakeUnorderedBonePairKey(nameA, nameB);
+				bool       cstTouched = false;
 
 				if (cRestore) {
-					if (auto ait = _origCsts.find(cFid); ait != _origCsts.end()) {
+					if (auto ait = restoreOrigCsts.find(cFid); ait != restoreOrigCsts.end()) {
 						if (auto cit = ait->second.find(cKey); cit != ait->second.end()) {
 							const auto& v = cit->second;
 							for (std::uint32_t ax = 0; ax < 3; ++ax) {
@@ -956,9 +984,13 @@ namespace FDP
 								WriteAt<float>(cPtr, ab + o.offAngDamping, v.angDamp[ax]);
 								WriteAt<float>(cPtr, ab + o.offAngEquilibrium, v.angEq[ax]);
 							}
-							++appliedCsts;
+							cstTouched = true;
 						}
 					}
+				}
+
+				if (!cActorCfg) {
+					if (cstTouched) ++appliedCsts;
 					continue;
 				}
 
@@ -974,7 +1006,10 @@ namespace FDP
 				if (auto oit = cActorCfg->constraints.find(cKey); oit != cActorCfg->constraints.end()) {
 					MergeConstraintParams(merged, oit->second);
 				}
-				if (merged.fieldMask == 0) continue;
+				if (merged.fieldMask == 0) {
+					if (cstTouched) ++appliedCsts;
+					continue;
+				}
 
 				auto& origMap = _origCsts[cFid];
 				if (!origMap.contains(cKey)) {
@@ -1028,14 +1063,8 @@ namespace FDP
 		}
 
 		if (a_restoreAll) {
-			_origBones.clear();
-			_origCsts.clear();
 			logger::info("[Write] Restored ALL originals on step={} (bones={} csts={})", a_frame, appliedBones, appliedCsts);
 		} else if (!a_restoreActors.empty()) {
-			for (auto fid : a_restoreActors) {
-				_origBones.erase(fid);
-				_origCsts.erase(fid);
-			}
 			logger::info("[Write] Restored {} actor(s) on step={} (bones={} csts={})",
 				a_restoreActors.size(), a_frame, appliedBones, appliedCsts);
 		}
@@ -1349,18 +1378,22 @@ namespace FDP
 			_statOrigCsts.store(0, std::memory_order_relaxed);
 		}
 
-		const auto gen = _writeGen.load(std::memory_order_acquire);
-		if (gen != _workerWriteGen) {
-			std::scoped_lock lk(_writeMutex);
-			_workerState = _writeState;
-			_workerWriteGen = gen;
-		}
-
-		const bool restoreAll = _restoreAllRequested.exchange(false, std::memory_order_acq_rel);
+		bool                              restoreAll = false;
 		std::unordered_set<std::uint32_t> restoreActors;
-		if (_hasPendingRestore.exchange(false, std::memory_order_acq_rel)) {
+		const auto                        gen = _writeGen.load(std::memory_order_acquire);
+		if (gen != _workerWriteGen ||
+			_restoreAllRequested.load(std::memory_order_acquire) ||
+			_hasPendingRestore.load(std::memory_order_acquire)) {
 			std::scoped_lock lk(_writeMutex);
-			restoreActors.swap(_pendingRestoreActors);
+			const auto       lockedGen = _writeGen.load(std::memory_order_relaxed);
+			if (lockedGen != _workerWriteGen) {
+				_workerState = _writeState;
+				_workerWriteGen = lockedGen;
+			}
+			restoreAll = _restoreAllRequested.exchange(false, std::memory_order_acq_rel);
+			if (_hasPendingRestore.exchange(false, std::memory_order_acq_rel)) {
+				restoreActors.swap(_pendingRestoreActors);
+			}
 		}
 
 		const bool globalOn = _globalEnabled.load(std::memory_order_acquire);
@@ -1402,8 +1435,9 @@ namespace FDP
 		const auto  rbVft = _expectedRbVft;
 		const auto  boneVft = _expectedBoneVft;
 
+		const auto    nextSeq = _captureSeq.load(std::memory_order_relaxed) + 1;
 		ProbeSnapshot snap{};
-		snap.captureSeq = _captureSeq.fetch_add(1, std::memory_order_relaxed) + 1;
+		snap.captureSeq = nextSeq;
 		snap.preStepFrame = frame;
 		snap.timeStep = a_event->timeStep;
 		snap.totalCollisionObjects = a_event->objects.size;
@@ -1411,8 +1445,11 @@ namespace FDP
 		const auto  count = a_event->objects.size;
 		auto* const arr = a_event->objects.data;
 		if (count <= 0 || !arr || count > 65536) {
-			std::scoped_lock lk(_snapMutex);
-			_latestSnap = std::move(snap);
+			{
+				std::scoped_lock lk(_snapMutex);
+				_latestSnap = std::move(snap);
+			}
+			_captureSeq.store(nextSeq, std::memory_order_release);
 			return RE::BSEventNotifyControl::kContinue;
 		}
 
@@ -1562,6 +1599,7 @@ namespace FDP
 			std::scoped_lock lk(_snapMutex);
 			_latestSnap = snap;
 		}
+		_captureSeq.store(nextSeq, std::memory_order_release);
 		if (dump) DumpSnapshotToLog(snap);
 		return RE::BSEventNotifyControl::kContinue;
 	}
